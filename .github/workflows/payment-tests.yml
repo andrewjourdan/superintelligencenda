@@ -1,0 +1,38 @@
+name: Payment and document security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: payment-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  payment-tests:
+    name: Payment and document security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Run local payment and document tests
+        run: |
+          node payments/copy-lock.test.mjs
+          node payments/document-format.test.mjs
+          node payments/export-lock.test.mjs
+          node payments/frontend.test.mjs
+          node payments/mode-c.test.mjs
+          node payments/payment-resume.test.mjs
+          node payments/per-user.test.mjs
+          node payments/worker.test.mjs

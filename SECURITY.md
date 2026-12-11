@@ -105,3 +105,18 @@ Last reviewed: November 19, 2026.
 Report bypasses of paid-access checks, invalid webhook acceptance, leaked order tokens, exposure of saved documents, refund/dispute revocation failures, and secret leakage privately. Never include live API keys, webhook secrets, payment details, customer documents, or usable access tokens in a public report. Redact them from evidence. Do not charge cards or access another customer's order to demonstrate an issue. Use authorized local tests or Stripe test-mode resources.
 
 The existence of an advisory URL does not confirm that private vulnerability reporting is enabled. If unavailable, use a verified private contact channel and do not publish exploit details.
+
+## Workflow safeguards
+
+Repository workflows use reviewed action releases pinned to full commit SHAs,
+read-only repository permissions for checks, and explicit job timeouts. Checkout
+does not persist credentials. Dependabot proposes weekly action updates; review
+them before merging. Deployment permissions are granted only where needed.
+
+The Payment and document security check runs all eight existing local Node.js test suites on pull requests and pushes to main, using synthetic data and no live secrets or card charges.
+
+GitHub-hosted workflow logs remain subject to retention and deletion permissions.
+These workflow safeguards do not create an immutable external log archive or an
+automatic anomaly-based token revocation service. Keep credentials narrowly scoped
+and revoke exposed credentials promptly. VS Code extension enforcement belongs in
+application or managed-device policy, not repository extension recommendations.

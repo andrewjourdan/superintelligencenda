@@ -120,3 +120,5 @@ These workflow safeguards do not create an immutable external log archive or an
 automatic anomaly-based token revocation service. Keep credentials narrowly scoped
 and revoke exposed credentials promptly. VS Code extension enforcement belongs in
 application or managed-device policy, not repository extension recommendations.
+
+CodeQL security analysis scans GitHub Actions and JavaScript/TypeScript (including the payment Worker) on pull requests, pushes to main, and a weekly schedule. Its separate analysis job has permission to upload security results; it does not receive live payment secrets.

@@ -28,6 +28,7 @@ jobs:
           package-manager-cache: false
       - name: Run local payment and document tests
         run: |
+          node payments/dom-safety.test.mjs
           node payments/copy-lock.test.mjs
           node payments/document-format.test.mjs
           node payments/export-lock.test.mjs

@@ -113,7 +113,7 @@ read-only repository permissions for checks, and explicit job timeouts. Checkout
 does not persist credentials. Dependabot proposes weekly action updates; review
 them before merging. Deployment permissions are granted only where needed.
 
-The Payment and document security check runs all eight existing local Node.js test suites on pull requests and pushes to main, using synthetic data and no live secrets or card charges.
+The Payment and document security check runs the existing local Node.js test suites and DOM-injection regression checks on pull requests and pushes to main, using synthetic data and no live secrets or card charges.
 
 GitHub-hosted workflow logs remain subject to retention and deletion permissions.
 These workflow safeguards do not create an immutable external log archive or an

@@ -1663,12 +1663,14 @@
                         <span class="font-mono text-[10.5px] px-2 py-0.5 rounded bg-amber-800 text-white font-bold">ALL 50 STATES ACTIVE</span>
                     </div>
                     <p>
-                        <strong>(a) Cumulative 50-State Statutory Binding:</strong> This Agreement is simultaneously executed under and governed by the Federal Defend Trade Secrets Act (18 U.S.C. § 1836 et seq.), the Federal E-SIGN Act (15 U.S.C. § 7001 et seq.), and the statutory Trade Secrets Acts, Electronic Transactions Acts (UETA/ESRA), and common-law confidentiality regimes of <strong>all fifty (50) states of the United States</strong> as enumerated in <strong>Exhibit B (Alabama through Wyoming)</strong>, alongside the Disclosing Party's selected primary domicile forum (<span class="font-semibold">${userDomicileSelect.value || '[SELECTED HOME FORUM / ALL 50 U.S. STATES]'}</span>).
+                        <strong>(a) Cumulative 50-State Statutory Binding:</strong> This Agreement is simultaneously executed under and governed by the Federal Defend Trade Secrets Act (18 U.S.C. § 1836 et seq.), the Federal E-SIGN Act (15 U.S.C. § 7001 et seq.), and the statutory Trade Secrets Acts, Electronic Transactions Acts (UETA/ESRA), and common-law confidentiality regimes of <strong>all fifty (50) states of the United States</strong> as enumerated in <strong>Exhibit B (Alabama through Wyoming)</strong>, alongside the Disclosing Party's selected primary domicile forum (<span class="font-semibold" id="governingLawDomicile"></span>).
                     </p>
                     <p>
                         <strong>(b) Most Protective Forum &amp; Cumulative Remedy Election:</strong> Should any unauthorized disclosure, cross-session leakage, or non-training commercial exploitation occur, the Disclosing Party is entitled to invoke the substantive law, longer statute of limitations (including the 6-year period in Vermont and New York, 5-year period in Georgia, Illinois, and Missouri, and 4-year period in Maine, Nebraska, Ohio, and Wyoming), and exemplary damages remedy of whichever U.S. State or Federal forum provides the highest degree of intellectual property protection.
                     </p>
                 `;
+                document.getElementById('governingLawDomicile').textContent =
+                    userDomicileSelect.value || '[SELECTED HOME FORUM / ALL 50 U.S. STATES]';
             } else {
                 modeCardOmnibus.className = 'p-4 sm:p-5 rounded-2xl border-2 border-slate-800 bg-slate-950/80 hover:border-slate-700 cursor-pointer transition flex flex-col justify-between';
                 modeCardState.className = 'p-4 sm:p-5 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 cursor-pointer transition flex flex-col justify-between shadow-lg shadow-emerald-500/10';
@@ -2128,7 +2130,9 @@
             } else {
                 box.className = 'p-3 rounded-xl text-xs font-medium border bg-emerald-950/80 border-emerald-500/50 text-emerald-200';
             }
-            box.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-amber-400'} mr-1.5"></i>${message}`;
+            const icon = document.createElement('i');
+            icon.className = `fa-solid ${type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-amber-400'} mr-1.5`;
+            box.replaceChildren(icon, document.createTextNode(String(message)));
         }
 
 

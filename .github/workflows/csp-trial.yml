@@ -55,7 +55,8 @@ jobs:
           });
           await new Promise(resolve=>server.listen(8091,'127.0.0.1',resolve));
           server.unref();
-          await call('/url',{url:'http://127.0.0.1:8091/'});
+          await call('/timeouts',{pageLoad:25000,script:20000});
+          await call('/url',{url:'http://trial.localhost:8091/'});
           console.log("Browser title",await call('/execute/sync',{script:"return document.title.slice(0,50)",args:[]}));
           const ready=await call('/execute/sync',{script:"return [typeof generateOmnibusContractText,typeof generateSingleStateContractText,document.getElementById('fiftyStateAuditSummary')?.textContent?.startsWith('50/50')]",args:[]});
           console.log('Contract generators and state audit',ready);
@@ -63,9 +64,29 @@ jobs:
           await new Promise(r=>setTimeout(r,2000));
           const saved=fs.readdirSync(dir).some(f=>f.endsWith('.pdf')&&fs.readFileSync(dir+'/'+f).subarray(0,5).toString()==='%PDF-');
           console.log('PDF generated and saved',pdf,saved);
-          assert.ok(pdf&&saved);
+
           const generated=await call('/execute/sync',{script:"return [generateOmnibusContractText().length>100,US_STATES_LEGAL_DB.map(generateSingleStateContractText).filter(t=>t.length>100).length]",args:[]});
           console.log('Synthetic master and state count',generated);
+          const mock=`
+            userNameInput.value='Synthetic Test';
+            userEmailInput.value='test@example.test';
+            userDomicileSelect.selectedIndex=1;
+            intelligenceEntities[0].checked=true;
+            window.fetch=async (url,opts)=>{
+              if(url!=='https://api.superintelligencenda.com/v1/orders'||opts.method!=='POST'||!JSON.parse(opts.body).bundle.includes('SNDA-2026-STATE-WY')) throw Error('unexpected test request');
+              return Response.json({order_id:'test-only',access_token:'test-only',checkout_url:'#mock-checkout'});
+            };
+            document.getElementById('executeNdaBtn').click();
+          `;
+          await call('/execute/sync',{script:mock,args:[]});
+          await new Promise(r=>setTimeout(r,1200));
+          const checkout=await call('/execute/sync',{script:"return location.hash==='#mock-checkout'",args:[]});
+          console.log('Synthetic checkout handoff',checkout);
+          server.close();
+          server.closeAllConnections();
+          await fetch('http://127.0.0.1:9515/session/'+sessionId,{method:'DELETE'});
+          assert.ok(checkout);
+          assert.ok(pdf&&saved);
           assert.deepEqual(generated,[true,50]);
           assert.deepEqual(ready,['function','function',true]);
           NODE

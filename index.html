@@ -252,7 +252,7 @@
                             <span class="text-emerald-400">WebCrypto API</span>
                         </div>
                         <div id="heroLiveHash" class="font-mono text-[11px] text-amber-300 break-all leading-tight select-all">
-                            Computing cryptographic digest...
+                            Available after verified payment
                         </div>
                     </div>
                 </div>
@@ -696,8 +696,8 @@
                                     <div id="sigBlockJurisdictionLine" class="font-sans text-xs text-slate-600">Binding Across All 50 U.S. States + Federal DTSA</div>
                                 </div>
                                 <div class="my-3 p-2.5 bg-slate-900 text-emerald-400 rounded-lg font-mono text-[10px] leading-snug break-all">
-                                    <div>PLUGIN KEY: <span class="text-white" id="sealAckId">SNDA-LIVE-275-UNIVERSAL</span></div>
-                                    <div class="mt-1 text-amber-300">SHA-256: <span id="contractSealHash"></span></div>
+                                    <div>PLUGIN KEY: <span class="text-white" id="sealAckId">Available after verified payment</span></div>
+                                    <div class="mt-1 text-amber-300">SHA-256: <span id="contractSealHash">Available after verified payment</span></div>
                                 </div>
                                 <div class="font-mono text-[10.5px] text-slate-600 flex justify-between border-t border-slate-300 pt-2">
                                     <span>SCOPE: <strong>PAST • PRESENT • FUTURE</strong></span>
@@ -713,7 +713,7 @@
                         <p class="text-sm text-slate-600 mb-4">Non-U.S. governing law · separate agreement · 18 reference regimes</p>
                         <div class="border border-slate-300 rounded-lg p-3 mb-5 no-print">
                             <p class="font-mono text-xs font-bold mb-1">SHA-256 OF THIS EXACT INTERNATIONAL DOCUMENT TEXT</p>
-                            <p id="intlDigest" class="font-mono text-xs break-all" aria-live="polite">Computing…</p>
+                            <p id="intlDigest" class="font-mono text-xs break-all" aria-live="polite">Available after verified payment</p>
                             <button id="intlDownloadBtn" disabled aria-disabled="true" data-paid-export="true" type="button" class="mt-3 px-4 py-2 rounded-lg bg-sky-950 text-white text-sm"><i id="intlDownloadBtnLockIcon" class="fa-solid fa-lock"></i> Download Mode C (.TXT) <span class="paid-lock-label">Locked</span></button>
                         </div>
                         <pre id="intlContractText"></pre>
@@ -892,7 +892,7 @@
                                 <span>Authorization: Bearer</span>
                                 <span class="text-emerald-400">Document access</span>
                             </div>
-                            <div id="universalPluginApiKeyDisplay" class="text-amber-300 font-bold break-all select-all">
+                            <div id="universalPluginApiKeyDisplay" class="no-print text-amber-300 font-bold break-all select-all">
                                 Available after verified payment
                             </div>
                         </div>
@@ -1461,7 +1461,6 @@
         let currentPaymentMethod = 'apple';
         let currentInkColor = '#000000';
         let latestSha256Hash = '';
-        let latestPluginApiKey = '';
         let executionTimestampUTC = '';
         let executionTransactionId = '';
 
@@ -2049,7 +2048,9 @@
             return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
         }
 
+        let digestRevision = 0;
         async function updateLiveCryptographicHash() {
+            const revision = ++digestRevision;
             if (contractMode === 'international') {
                 await SNDAModeC.render();
                 return;
@@ -2072,19 +2073,13 @@
 
             try {
                 const hash = await computeSha256(payload);
-                if (contractMode === 'international') return;
+                if (revision !== digestRevision || contractMode === 'international') return;
                 latestSha256Hash = hash;
-                document.getElementById('heroLiveHash').textContent = hash;
-                document.getElementById('contractSealHash').textContent = hash;
             } catch (err) {
-                latestSha256Hash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
-                document.getElementById('heroLiveHash').textContent = latestSha256Hash;
-                document.getElementById('contractSealHash').textContent = latestSha256Hash;
+                if (revision !== digestRevision || contractMode === 'international') return;
+                latestSha256Hash = '';
             }
-
-            latestPluginApiKey = 'SERVICE-CREDENTIAL-ISSUED-SEPARATELY';
-            const keyDisplay = document.getElementById('universalPluginApiKeyDisplay');
-            if (keyDisplay) keyDisplay.textContent = verifiedServiceKey || 'Available after verified payment';
+            updateSealDigest(latestSha256Hash, false);
 
         }
 
@@ -2171,6 +2166,22 @@
         function invalidateDraftAccess() {
             setDocumentAccess(false);
         }
+        const lockedSealText = 'Available after verified payment';
+        let sealDigest = '', internationalDigest = false;
+        function updateSealDigest(hash, international) {
+            sealDigest = hash;
+            internationalDigest = international;
+            renderRegistrySeal();
+        }
+        function renderRegistrySeal() {
+            const unlocked = Boolean(activePaidOrderId && verifiedServiceKey);
+            const digest = unlocked ? (sealDigest || 'Digest unavailable') : lockedSealText;
+            document.getElementById('sealAckId').textContent = unlocked
+                ? '••••' + verifiedServiceKey.slice(-4) : lockedSealText;
+            document.getElementById('heroLiveHash').textContent = digest;
+            document.getElementById('contractSealHash').textContent = internationalDigest ? lockedSealText : digest;
+            document.getElementById('intlDigest').textContent = internationalDigest ? digest : lockedSealText;
+        }
         function setDocumentAccess(allowed) {
             document.documentElement.setAttribute('data-paid-document-access', allowed ? 'true' : 'false');
             if (!allowed) {
@@ -2178,6 +2189,9 @@
                 activePaidOrderId = '';
                 paymentAccessRevision++;
             }
+            renderRegistrySeal();
+            document.getElementById('universalPluginApiKeyDisplay').textContent = allowed ? verifiedServiceKey : lockedSealText;
+            if (!allowed) document.getElementById('apiKeyStatusBadge').textContent = 'AWAITING PAYMENT';
             PAID_EXPORT_BUTTONS.forEach(id => {
                 const button = document.getElementById(id);
                 button.disabled = !allowed;
@@ -2283,7 +2297,6 @@
             verifiedServiceKey = credentials.api_key;
             localStorage.setItem(ORDER_STORAGE, JSON.stringify({...savedOrder(), awaitingCheckout:false}));
             setDocumentAccess(true);
-            document.getElementById('universalPluginApiKeyDisplay').textContent = verifiedServiceKey;
             document.getElementById('apiKeyStatusBadge').textContent = 'SERVICE API ACTIVE';
             document.getElementById('paidBundleBtn').disabled = false;
             document.getElementById('saveServiceConfigBtn').disabled = false;
@@ -2667,7 +2680,7 @@
                 identity: () => ({name:userNameInput.value.trim(),org:userOrgInput.value.trim(),email:userEmailInput.value.trim()}),
                 providers: () => intelligenceEntities.filter(e => e.checked),
                 active: () => contractMode === 'international',
-                setDigest: hash => { latestSha256Hash = hash; document.getElementById('heroLiveHash').textContent = hash; },
+                setDigest: hash => { latestSha256Hash = hash; updateSealDigest(hash, true); },
                 select: () => { contractMode = 'international'; syncJurisdictionUI(); },
                 paid: requirePaidDocumentAccess,
                 download: triggerTextDownload

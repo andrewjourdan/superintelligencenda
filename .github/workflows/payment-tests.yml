@@ -37,3 +37,11 @@ jobs:
           node payments/payment-resume.test.mjs
           node payments/per-user.test.mjs
           node payments/worker.test.mjs
+      - name: Check bundle integrity and header audit logic offline
+        run: python3 -m unittest discover -s scripts -p 'test_checks.py'
+      - name: Report public homepage headers after merge or manual dispatch
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        run: |
+          python3 scripts/audit_security_headers.py 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"

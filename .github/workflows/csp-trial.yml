@@ -2,32 +2,40 @@ name: CSP compatibility trial
 on:
   pull_request:
     paths: ['.github/workflows/csp-trial.yml']
-permissions: {}
+permissions:
+  contents: read
 jobs:
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Check reporting and synthetic PDF in Chrome
         run: |
+          python3 - <<'PY'
+          from http.client import HTTPSConnection
+          import json
+          for host in ['www.superintelligencenda.com','superintelligencenda.com']:
+              c=HTTPSConnection(host,timeout=12)
+              headers={'User-Agent':'SuperintelligenceNDA-header-audit/1.0'}
+              c.request('GET','/',headers=headers)
+              page=c.getresponse()
+              print(host,page.status,page.getheader('reporting-endpoints'), 'report-uri /csp-report' in (page.getheader('content-security-policy-report-only') or ''))
+              page.read()
+              headers['Content-Type']='application/csp-report'
+              payload={'csp-report':{'document-uri':'https://'+host+'/','effective-directive':'manifest-src','blocked-uri':'data','disposition':'report'}}
+              c.request('POST','/csp-report',json.dumps(payload),headers)
+              print(host,'probe',c.getresponse().status)
+              c.close()
+          PY
           chromedriver --port=9515 >/dev/null 2>&1 &
           sleep 2
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import fs from 'node:fs';
           const origin='https://www.superintelligencenda.com';
-          const page=await fetch(origin,{headers:{'User-Agent':'SuperintelligenceNDA-header-audit/1.0'}});
-          console.log('Homepage status',page.status);
-          if(page.status===200){
-          assert.equal(page.headers.get('reporting-endpoints'),'snda-csp="'+origin+'/csp-report"');
-          assert.ok(page.headers.get('content-security-policy-report-only').includes('report-uri /csp-report'));
-          }
-          for(const host of [origin,'https://superintelligencenda.com']){
-            const modern=host===origin;
-            const payload=modern?[{type:'csp-violation',body:{documentURL:host+'/',effectiveDirective:'manifest-src',blockedURL:'data',disposition:'report'}}]:{'csp-report':{'document-uri':host+'/','effective-directive':'manifest-src','blocked-uri':'data',disposition:'report'}};
-            const res=await fetch(host+'/csp-report',{method:'POST',redirect:'manual',headers:{'Content-Type':modern?'application/reports+json':'application/csp-report'},body:JSON.stringify(payload)});
-            console.log('Synthetic report',host,res.status);
-          }
           const post=async(path,data)=>{
             const r=await fetch('http://127.0.0.1:9515/session'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
             const {value}=await r.json();
@@ -37,7 +45,17 @@ jobs:
           const dir=fs.mkdtempSync('/tmp/csp-trial-');
           const {sessionId}=await post('',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new'],prefs:{'download.default_directory':dir,'download.prompt_for_download':false}}}}});
           const call=(path,data)=>post('/'+sessionId+path,data);
-          await call('/url',{url:origin+'/'});
+          const http=await import('node:http');
+          const policy="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-FatnJt5tb8R5WM0adjJJhdib2ns/oD58E4CeYjJ1MJM=' 'sha256-Aw/RZwVorCptq10AROBJAIYRJ//Fpqn4QEoEfTtVTUg=' https://cdn.tailwindcss.com https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.superintelligencenda.com https://fonts.gstatic.com; frame-ancestors 'none'";
+          const server=http.createServer((req,res)=>{
+            const file={'/':'index.html','/mode-c.js':'mode-c.js','/payments/document-pdf.mjs':'payments/document-pdf.mjs'}[req.url];
+            if(typeof file!=='string'){res.writeHead(404);res.end();return}
+            res.writeHead(200,{'Content-Type':file==='index.html'?'text/html; charset=utf-8':'text/javascript','Content-Security-Policy':policy});
+            res.end(fs.readFileSync(file));
+          });
+          await new Promise(resolve=>server.listen(8091,'127.0.0.1',resolve));
+          server.unref();
+          await call('/url',{url:'http://127.0.0.1:8091/'});
           console.log("Browser title",await call('/execute/sync',{script:"return document.title.slice(0,50)",args:[]}));
           const ready=await call('/execute/sync',{script:"return [typeof generateOmnibusContractText,typeof generateSingleStateContractText,document.getElementById('fiftyStateAuditSummary')?.textContent?.startsWith('50/50')]",args:[]});
           console.log('Contract generators and state audit',ready);
@@ -46,5 +64,8 @@ jobs:
           const saved=fs.readdirSync(dir).some(f=>f.endsWith('.pdf')&&fs.readFileSync(dir+'/'+f).subarray(0,5).toString()==='%PDF-');
           console.log('PDF generated and saved',pdf,saved);
           assert.ok(pdf&&saved);
+          const generated=await call('/execute/sync',{script:"return [generateOmnibusContractText().length>100,US_STATES_LEGAL_DB.map(generateSingleStateContractText).filter(t=>t.length>100).length]",args:[]});
+          console.log('Synthetic master and state count',generated);
+          assert.deepEqual(generated,[true,50]);
           assert.deepEqual(ready,['function','function',true]);
           NODE

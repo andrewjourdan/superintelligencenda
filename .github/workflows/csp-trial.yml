@@ -1,0 +1,48 @@
+name: CSP compatibility trial
+on:
+  pull_request:
+    paths: ['.github/workflows/csp-trial.yml']
+permissions: {}
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check reporting and synthetic PDF in Chrome
+        run: |
+          chromedriver --port=9515 >/dev/null 2>&1 &
+          sleep 2
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const origin='https://www.superintelligencenda.com';
+          const page=await fetch(origin);
+          console.log('Homepage status',page.status);
+          assert.equal(page.status,200);
+          assert.equal(page.headers.get('reporting-endpoints'),'snda-csp="'+origin+'/csp-report"');
+          assert.ok(page.headers.get('content-security-policy-report-only').includes('report-uri /csp-report'));
+          for(const host of [origin,'https://superintelligencenda.com']){
+            const modern=host===origin;
+            const payload=modern?[{type:'csp-violation',body:{documentURL:host+'/',effectiveDirective:'manifest-src',blockedURL:'data',disposition:'report'}}]:{'csp-report':{'document-uri':host+'/','effective-directive':'manifest-src','blocked-uri':'data',disposition:'report'}};
+            const res=await fetch(host+'/csp-report',{method:'POST',redirect:'manual',headers:{'Content-Type':modern?'application/reports+json':'application/csp-report'},body:JSON.stringify(payload)});
+            console.log('Synthetic report',host,res.status);
+          }
+          const post=async(path,data)=>{
+            const r=await fetch('http://127.0.0.1:9515/session'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+            const {value}=await r.json();
+            if(!r.ok) throw Error(value.error+' '+String(value.message).slice(0,120));
+            return value;
+          };
+          const dir=fs.mkdtempSync('/tmp/csp-trial-');
+          const {sessionId}=await post('',{capabilities:{alwaysMatch:{browserName:'chrome','goog:chromeOptions':{args:['--headless=new'],prefs:{'download.default_directory':dir,'download.prompt_for_download':false}}}}});
+          const call=(path,data)=>post('/'+sessionId+path,data);
+          await call('/url',{url:origin+'/'});
+          const ready=await call('/execute/sync',{script:"return [typeof generateOmnibusContractText,typeof generateSingleStateContractText,document.getElementById('fiftyStateAuditSummary')?.textContent?.startsWith('50/50')]",args:[]});
+          console.log('Contract generators and state audit',ready);
+          const pdf=await call('/execute/async',{script:"const done=arguments[0];import('/payments/document-pdf.mjs').then(m=>m.downloadBundlePdf('SYNTHETIC TEST ONLY — NO CUSTOMER DATA')).then(()=>done(true)).catch(()=>done(false))",args:[]});
+          await new Promise(r=>setTimeout(r,2000));
+          const saved=fs.readdirSync(dir).some(f=>f.endsWith('.pdf')&&fs.readFileSync(dir+'/'+f).subarray(0,5).toString()==='%PDF-');
+          console.log('PDF generated and saved',pdf,saved);
+          assert.ok(pdf&&saved);
+          assert.deepEqual(ready,['function','function',true]);
+          NODE

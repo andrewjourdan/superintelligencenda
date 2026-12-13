@@ -122,3 +122,29 @@ and revoke exposed credentials promptly. VS Code extension enforcement belongs i
 application or managed-device policy, not repository extension recommendations.
 
 CodeQL security analysis scans GitHub Actions and JavaScript/TypeScript (including the payment Worker) on pull requests, pushes to main, and a weekly schedule. The Python job scans revisions containing `.py` files. Otherwise, the job summary reports that Python analysis was skipped. Analysis jobs can upload security results and do not receive live payment secrets.
+
+## Document and header checks
+
+Use Python 3.10+ from the repository root. Keep private files outside the
+checkout. These commands print status or field names without document contents.
+
+- `python3 scripts/verify_integrity.py /path/to/bundle.txt` compares the original
+  UTF-8 bytes before the final payment receipt with its document_sha256 value.
+  Preserve line endings. Someone who changes both the receipt and the text can
+  defeat this consistency check. For an independently trusted whole-file hash,
+  use `python3 scripts/verify_integrity.py /path/to/file --sha256 HEX_DIGEST`.
+  Neither mode verifies payment, identity, or assent.
+- `python3 scripts/validate_contracts.py /path/to/bundle.txt` checks state names,
+  order, identifiers, headings, numbered clauses, required fields and signature
+  blocks. It checks structure only. It does not assess legal accuracy.
+- `python3 scripts/audit_security_headers.py` sends one unauthenticated GET to
+  the public www homepage. It checks nosniff, HSTS, referrer policy, CSP source
+  directives and framing restrictions. It does not follow redirects or change
+  configuration. This is a baseline check, not a complete CSP review.
+
+Exit codes are 0 for pass, 1 for findings and 2 for unreadable or inconclusive
+input. The payment workflow uses synthetic contracts and offline tests on pull
+requests. On main pushes and manual runs the live header report is advisory
+and appears in the workflow summary. Run the offline checks locally with
+`node payments/per-user.test.mjs` and
+`python3 -m unittest discover -s scripts -p 'test_checks.py'`.

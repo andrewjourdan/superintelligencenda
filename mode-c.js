@@ -98,8 +98,9 @@
             tbody.appendChild(row);
         }
         document.getElementById('intlDraftStatus').textContent = validation() ? 'Draft • complete the international particulars below' : 'Particulars complete • both parties’ execution is still required';
-        try {const hash=await digest(value);if(sequence===revision){document.getElementById('intlDigest').textContent=hash;if(adapter.active())adapter.setDigest(hash);}}
-        catch {if(sequence===revision)document.getElementById('intlDigest').textContent='SHA-256 unavailable in this browser';}
+        let hash = '';
+        try { hash = await digest(value); } catch { /* The preview will report an unavailable digest. */ }
+        if (sequence === revision && adapter.active()) adapter.setDigest(hash);
     }
     function activate() {
         document.getElementById('domesticContract').hidden = true;

@@ -1,3 +1,5 @@
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -44,6 +46,18 @@ for (const person of [
     assert.equal(elements.get('sigBlockUserName').textContent, person.name);
     const contracts = vm.runInContext('[generateOmnibusContractText(), ...US_STATES_LEGAL_DB.map(generateSingleStateContractText)]', context);
     assert.equal(contracts.length, 51);
+    const validate = input => spawnSync('python3', [
+        fileURLToPath(new URL('../scripts/validate_contracts.py', import.meta.url))
+    ], {input, encoding:'utf8'});
+    const bundle = contracts.join('\n\n');
+    const result = validate(bundle);
+    assert.equal(result.status, 0, result.stderr);
+    if (person.name === 'User Alpha') {
+        assert.equal(validate(contracts.slice(0, -1).join('\n\n')).status, 1);
+        assert.equal(validate(bundle + '\n\n' + contracts[1]).status, 1);
+        assert.equal(validate(bundle.replace('ARTICLE IV — STATE OF ALABAMA', 'MISSING')).status, 1);
+        assert.equal(validate(bundle.replace('SNDA-2026-STATE-AL', 'INVALID')).status, 1);
+    }
     for (const contract of contracts) {
         for (const value of Object.values(person)) assert.ok(contract.includes(value), value);
         assert.ok(!contract.includes('Andrew Jourdan Nahmias'));

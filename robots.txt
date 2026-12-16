@@ -1,0 +1,14 @@
+# Opt out of training and mixed-use data collection.
+User-agent: GPTBot
+User-agent: Google-Extended
+User-agent: ClaudeBot
+User-agent: CCBot
+User-agent: meta-externalagent
+User-agent: Applebot-Extended
+Disallow: /
+
+# Allow public search crawlers, including Googlebot, Bingbot and OAI-SearchBot.
+User-agent: *
+Allow: /
+
+Sitemap: https://www.superintelligencenda.com/sitemap.xml

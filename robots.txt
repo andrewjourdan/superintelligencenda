@@ -1,0 +1,30 @@
+# Allow the following AI crawlers and usage tokens.
+User-agent: GPTBot
+User-agent: Google-Extended
+User-agent: ClaudeBot
+User-agent: CCBot
+User-agent: Meta-ExternalAgent
+User-agent: Applebot-Extended
+Allow: /
+
+# Public search indexing
+User-agent: Googlebot
+User-agent: bingbot
+User-agent: Applebot
+User-agent: OAI-SearchBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+Allow: /
+
+# User-initiated retrieval of public pages
+User-agent: ChatGPT-User
+User-agent: Claude-User
+User-agent: Perplexity-User
+Allow: /
+
+# Default for all other crawlers, including new search and browsing agents.
+# Bot verification and access controls are enforced separately.
+User-agent: *
+Allow: /
+
+Sitemap: https://www.superintelligencenda.com/sitemap.xml

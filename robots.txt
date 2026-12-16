@@ -1,36 +1,6 @@
-# Public crawling only. Access to customer data requires server authorization.
-# These six approved crawlers and usage tokens may crawl the public site.
-User-agent: GPTBot
-User-agent: Google-Extended
-User-agent: ClaudeBot
-User-agent: CCBot
-User-agent: Meta-ExternalAgent
-User-agent: Applebot-Extended
-Disallow: /*?checkout=
-Disallow: /*?*&checkout=
-Allow: /
-
-# Search engines and user-initiated browsing
-User-agent: Googlebot
-User-agent: bingbot
-User-agent: Applebot
-User-agent: OAI-SearchBot
-User-agent: Claude-SearchBot
-User-agent: PerplexityBot
-User-agent: ChatGPT-User
-User-agent: Claude-User
-User-agent: Perplexity-User
-Disallow: /*?checkout=
-Disallow: /*?*&checkout=
-Allow: /
-Content-Signal: ai-train=no
-
-# Keep search and browsing open. Review new training crawlers individually
-# before adding them to the approved group above.
 User-agent: *
 Disallow: /*?checkout=
 Disallow: /*?*&checkout=
 Allow: /
-Content-Signal: ai-train=no
 
 Sitemap: https://www.superintelligencenda.com/sitemap.xml

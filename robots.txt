@@ -3,4 +3,12 @@ Disallow: /*?checkout=
 Disallow: /*?*&checkout=
 Allow: /
 
+User-agent: GPTBot
+User-agent: Google-Extended
+User-agent: ClaudeBot
+User-agent: CCBot
+User-agent: Meta-ExternalAgent
+User-agent: Applebot-Extended
+Disallow: /
+
 Sitemap: https://www.superintelligencenda.com/sitemap.xml

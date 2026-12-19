@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*[^>]*>/gi)].at(-1)[1];
+// The page's main script lives in app.js; html is index.html markup plus that script.
+const script = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8') + '\n' + script;
 new vm.Script(script);
 const extract = name => {
     const start = script.indexOf('function ' + name + '(');

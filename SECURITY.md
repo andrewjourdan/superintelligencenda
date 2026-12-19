@@ -113,7 +113,7 @@ read-only repository permissions for checks, and explicit job timeouts. Checkout
 does not persist credentials. Dependabot proposes weekly action updates; review
 them before merging. Deployment permissions are granted only where needed.
 
-The Payment and document security check runs the existing local Node.js test suites and DOM-injection regression checks on pull requests and pushes to main, using synthetic data and no live secrets or card charges.
+The Payment and document security check runs the existing local Node.js test suites and DOM-injection regression checks on pull requests and pushes to main, using synthetic data and no live secrets or card charges. It also runs the script-policy test and rebuilds assets/site.css from the pinned Tailwind version, failing if the committed stylesheet is out of date.
 
 GitHub-hosted workflow logs remain subject to retention and deletion permissions.
 These workflow safeguards do not create an immutable external log archive or an
@@ -122,6 +122,21 @@ and revoke exposed credentials promptly. VS Code extension enforcement belongs i
 application or managed-device policy, not repository extension recommendations.
 
 CodeQL security analysis scans GitHub Actions and JavaScript/TypeScript (including the payment Worker) on pull requests, pushes to main, and a weekly schedule. The Python job scans revisions containing `.py` files. Otherwise, the job summary reports that Python analysis was skipped. Analysis jobs can upload security results and do not receive live payment secrets.
+
+## Browser script policy
+
+The checkout keeps each buyer's order access token and verified service API key in browser storage. Any script running on the page can read them, so the page runs only its own code.
+
+- index.html sets a Content-Security-Policy meta tag with `script-src 'self'`. Scripts run only from files served by www.superintelligencenda.com: app.js, mode-c.js, payments/document-pdf.mjs and the self-hosted jsPDF copy in assets/vendor/. Inline scripts, inline event handlers, `eval` and scripts from any other host are blocked.
+- Tailwind CSS is compiled into assets/site.css. The in-browser Tailwind compiler from cdn.tailwindcss.com is no longer loaded.
+- The Font Awesome stylesheet from cdnjs carries a SHA-512 integrity hash, so the browser rejects a changed file. Google Fonts CSS is generated per browser and cannot be hash-pinned; the policy allows it as a stylesheet only, never as a script.
+- jsPDF is served from this site and still checked against its SHA-384 integrity hash before it runs.
+- `connect-src` allows only this site, the delivery API (api.superintelligencenda.com) and the Google Fonts file the PDF generator embeds. `object-src` is `'none'`, and `base-uri` and `form-action` are limited to this site.
+- A meta tag cannot set `frame-ancestors`. Framing protection stays in Cloudflare's `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` headers. Browsers enforce both policies together.
+
+Cloudflare JavaScript detections inject an inline script on this zone. The policy blocks it, which logs a console error and skips that bot signal. Visitors are not blocked. To silence the error, turn off JavaScript detections in the zone's bot settings. Do not add `'unsafe-inline'` to `script-src`.
+
+Before adding any outside resource, prefer a self-hosted copy. Never add a third-party script. A third-party stylesheet needs an `integrity` hash and `crossorigin="anonymous"`. If the page needs a new host for styles, fonts, images or API calls, update the policy in index.html and the expectations in payments/static-assets.test.mjs. Add every new file the page loads to the copy list in .github/workflows/publish-pages.yml.
 
 ## Document and header checks
 

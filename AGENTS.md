@@ -33,7 +33,10 @@ Read README.md and any relevant CONTRIBUTING.md, MAINTENANCE.md, and SECURITY.md
 
 ## SuperintelligenceNDA specifics
 - Read LEGAL.md, LICENSE, INTELLECTUAL_PROPERTY.md, THIRD_PARTY_NOTICES.md, and payments/README.md.
-- index.html contains the UI, provider matrix, and document generators. payments/worker.mjs handles payment verification and document access.
+- index.html contains the UI markup. app.js contains the provider matrix, document generators, and checkout logic. payments/worker.mjs handles payment verification and document access.
+- The page's Content-Security-Policy allows scripts only from this site's own files. Never add inline `<script>` blocks, inline event handlers, or third-party scripts; put code in app.js. Third-party stylesheets need an integrity hash (Google Fonts excepted).
+- Styles are compiled Tailwind CSS. After changing Tailwind classes, run `npm ci && npm run build:css` and commit assets/site.css. Do not re-add cdn.tailwindcss.com.
+- New files the page loads must be added to the copy list in .github/workflows/publish-pages.yml. Run `node payments/static-assets.test.mjs`.
 - Preserve attribution, customer document rights, and third-party licenses. Do not describe proprietary models as open source or imply provider assent to the NDA.
 - Preserve server-side paid-access checks, webhook signature verification, refund/dispute revocation, and existing paid document snapshots.
 - Keep private keys, tokens, webhook secrets, customer documents, and payment data out of commits, logs, issues, and PRs.

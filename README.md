@@ -8,7 +8,7 @@ Mode C requires international particulars instead of a U.S. domicile state. It u
 
 New order snapshots include the standalone international draft followed by the existing 51 U.S. templates. Existing paid snapshots and the $275 checkout configuration are unchanged. Mode C's TXT export uses the existing fresh server verification and revocation gate. Localhost checkout is disabled for review; no production deployment or pull request is part of this preview.
 
-Run `node payments/mode-c.test.mjs` in addition to the existing payment, frontend, export-lock, copy-lock, document-format and per-user suites.
+Run `node payments/mode-c.test.mjs` and `node payments/static-assets.test.mjs` in addition to the existing payment, frontend, export-lock, copy-lock, document-format and per-user suites.
 
 Website and document generator for a master 50-state omnibus NDA and 50 individual state templates, with a selectable AI-provider matrix and verified Stripe document delivery.
 
@@ -29,10 +29,25 @@ Website and document generator for a master 50-state omnibus NDA and 50 individu
 
 ## Project layout
 
-- index.html: website, provider matrix, and document generators.
+- index.html: website markup, page styles, and the Content-Security-Policy.
+- app.js: the page's main script: provider matrix, document generators, and checkout.
+- mode-c.js: Mode C international agreement.
+- assets/site.css: compiled Tailwind CSS, built from styles/tailwind.css and tailwind.config.js.
+- assets/vendor/jspdf-4.2.1.umd.min.js: self-hosted jsPDF for paid PDF downloads.
 - payments/worker.mjs and payments/schema.sql: payment verification and saved-document API.
-- payments/document-pdf.mjs: browser-side PDF generation.
-- payments/*.test.mjs: payment, export, document-format, and copy-control checks.
+- payments/document-pdf.mjs: browser-side PDF generation (published with the website).
+- payments/*.test.mjs: payment, export, document-format, copy-control, and script-policy checks.
+
+## Styling and script policy
+
+The page's styles come from Tailwind CSS 3.4.17, compiled once into `assets/site.css`. The page no longer runs Tailwind's in-browser compiler from cdn.tailwindcss.com. After adding or changing Tailwind classes in index.html, app.js or mode-c.js, rebuild the stylesheet and commit it:
+
+    npm ci
+    npm run build:css
+
+`tailwind.config.js` holds the site theme (fonts and the parchment and obsidian colors). `styles/tailwind.css` is the build input. Neither file is published. The pull-request check fails if `assets/site.css` is out of date.
+
+index.html carries a Content-Security-Policy that lets scripts run only from this site's own files. Inline `<script>` blocks, inline event handlers such as `onclick=`, and scripts from other hosts are blocked. Put new code in app.js. Read the browser script policy in SECURITY.md before adding any outside resource. `node payments/static-assets.test.mjs` checks the policy, the Font Awesome integrity hash, the self-hosted jsPDF copy, and that every file the page loads is published.
 
 ## Access and execution
 

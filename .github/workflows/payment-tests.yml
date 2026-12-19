@@ -37,6 +37,16 @@ jobs:
           node payments/payment-resume.test.mjs
           node payments/per-user.test.mjs
           node payments/worker.test.mjs
+          node payments/static-assets.test.mjs
+      - name: Check compiled Tailwind CSS matches the page
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build:css
+          if ! git diff --quiet -- assets/site.css; then
+            echo '::error file=assets/site.css::assets/site.css is out of date. Run npm run build:css and commit the result.'
+            git diff --stat -- assets/site.css
+            exit 1
+          fi
       - name: Check bundle integrity and header audit logic offline
         run: python3 -m unittest discover -s scripts -p 'test_checks.py'
       - name: Report public homepage headers after merge or manual dispatch

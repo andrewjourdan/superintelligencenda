@@ -1,4 +1,5 @@
-const SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js';
+// Self-hosted copy of jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js (byte-identical; the integrity hash below still checks it).
+const SCRIPT_URL = new URL('../assets/vendor/jspdf-4.2.1.umd.min.js', import.meta.url).href;
 const SCRIPT_INTEGRITY = 'sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3';
 const FONT_URL = 'https://fonts.gstatic.com/s/notoserif/v33/ga6iaw1J5X9T9RW6j9bNVls-hfgvz8JcMofYTa32J4wsL2JAlAhZqFCjwA.ttf';
 let dependencyPromise;

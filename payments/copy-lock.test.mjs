@@ -2,7 +2,8 @@ import {readFile,mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+// index.html markup plus app.js (its main script, loaded from the same site).
+const html=(await readFile(new URL('../index.html',import.meta.url),'utf8'))+'\n'+(await readFile(new URL('../app.js',import.meta.url),'utf8'));
 const helper=html.slice(html.indexOf('        const PAID_EXPORT_BUTTONS'),html.indexOf('        function savedOrder()'));
 const apiHandlers=html.slice(html.indexOf("        document.getElementById('copyApiKeyBtn').addEventListener"),html.indexOf('        // --- 11.'));
 const shaHandler=html.slice(html.indexOf("        document.getElementById('navCopyHashBtn').addEventListener"),html.indexOf('        async function triggerPrintPdf'));

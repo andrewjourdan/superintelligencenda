@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {webcrypto,createHash} from 'node:crypto';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+// index.html markup plus app.js (its main script, loaded from the same site).
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const source=readFileSync(new URL('../mode-c.js',import.meta.url),'utf8');
 const elements=new Map();
 function element(){const el={value:'',checked:false,textContent:'',hidden:false,children:[],attributes:{},handlers:{},append(...a){this.children.push(...a);},appendChild(c){this.children.push(c);},replaceChildren(){this.children=[];},setAttribute(k,v){this.attributes[k]=v;},addEventListener(k,fn){this.handlers[k]=fn;},checkValidity(){return this.type!=='email'||/^[^@]+@[^@]+\.[^@]+$/.test(this.value);}};Object.defineProperty(el,'id',{set(id){elements.set(id,el);},get(){return [...elements].find(([,v])=>v===el)?.[0];}});return el;}

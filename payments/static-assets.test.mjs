@@ -8,9 +8,13 @@ import {createHash} from 'node:crypto';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const html = read('index.html');
 const head = html.slice(0, html.indexOf('</head>'));
+// Hostnames of every absolute http(s) URL in a text, compared exactly (never by substring).
+const hostsIn = text => new Set([...text.matchAll(/https?:\/\/[^\s"'`<>()]+/gi)].map(([url]) => {
+    try { return new URL(url).hostname.toLowerCase(); } catch { return ''; }
+}).filter(Boolean));
 
 // 1. Every <script> loads a file from this site. No inline code, no third-party hosts.
-const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*[^>]*>/gi)];
 assert.ok(scripts.length >= 2, 'page scripts found');
 const scriptFiles = scripts.map(([, attrs, body]) => {
     const src = attrs.match(/\ssrc="([^"]+)"/)?.[1];
@@ -19,7 +23,7 @@ const scriptFiles = scripts.map(([, attrs, body]) => {
     assert.ok(!/^(https?:)?\/\//i.test(src), 'third-party script not allowed: ' + src);
     return src.replace(/^\.?\//, '');
 });
-assert.ok(!/cdn\.tailwindcss\.com/i.test(html), 'Tailwind CDN must not return; rebuild assets/site.css instead');
+assert.ok(!hostsIn(html).has('cdn.tailwindcss.com'), 'Tailwind CDN must not return; rebuild assets/site.css instead');
 assert.ok(!/\son[a-z]+\s*=\s*["']/i.test(html), 'inline event handler attributes are blocked by the security policy');
 assert.ok(!/javascript:/i.test(html), 'javascript: URLs are blocked by the security policy');
 
@@ -61,7 +65,7 @@ const pdfModule = read('payments/document-pdf.mjs');
 assert.ok(html.includes("import('./payments/document-pdf.mjs')") || read('app.js').includes("import('./payments/document-pdf.mjs')"), 'PDF module import found');
 const vendorPath = pdfModule.match(/new URL\('\.\.\/(assets\/vendor\/[^']+)', import\.meta\.url\)/)?.[1];
 assert.ok(vendorPath, 'PDF module must load jsPDF from this site');
-assert.ok(!/cdn\.jsdelivr\.net/.test(pdfModule.replace(/^\/\/.*$/gm, '')), 'PDF module must not load code from jsDelivr');
+assert.deepEqual([...hostsIn(pdfModule.replace(/^\s*\/\/.*$/gm, ''))], ['fonts.gstatic.com'], 'PDF module may reach only its Google Fonts file; jsPDF must load from this site');
 const expected = pdfModule.match(/SCRIPT_INTEGRITY = '(sha384-[^']+)'/)[1];
 const actual = 'sha384-' + createHash('sha384').update(readFileSync(new URL('../' + vendorPath, import.meta.url))).digest('base64');
 assert.equal(actual, expected, 'vendored jsPDF must match SCRIPT_INTEGRITY');

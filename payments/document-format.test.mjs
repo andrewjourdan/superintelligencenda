@@ -2,7 +2,8 @@ import {readFile,mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+// index.html markup plus app.js (its main script, loaded from the same site).
+const html=(await readFile(new URL('../index.html',import.meta.url),'utf8'))+'\n'+(await readFile(new URL('../app.js',import.meta.url),'utf8'));
 const start=html.indexOf('        async function downloadPaidBundle(');
 const end=html.indexOf('        async function checkOrder(',start);
 if(start<0 || end<0)throw new Error('Bundle download handler missing');

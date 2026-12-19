@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+// index.html markup plus app.js (its main script, loaded from the same site).
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const delivery=html.slice(html.indexOf('        const DELIVERY_API'),html.indexOf('        // Copy Universal API Key'));
 const elements=new Map(),listeners=new Map(),windowListeners=new Map(),values=new Map();
 const document={documentElement:{setAttribute(){}},addEventListener(name,fn){listeners.set(name,fn);},getElementById(id){

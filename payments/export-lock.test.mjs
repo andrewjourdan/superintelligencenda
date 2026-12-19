@@ -2,7 +2,8 @@ import {readFile,mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+// index.html markup plus app.js (its main script, loaded from the same site).
+const html=(await readFile(new URL('../index.html',import.meta.url),'utf8'))+'\n'+(await readFile(new URL('../app.js',import.meta.url),'utf8'));
 const delivery=html.slice(html.indexOf('        const DELIVERY_API'),html.indexOf('        // Copy Universal API Key'));
 const handlers=html.slice(html.indexOf('        async function handleDownloadOmnibus'),html.indexOf("        document.getElementById('exportMasterOmnibusBtn').addEventListener"));
 const printer=html.slice(html.indexOf('        async function triggerPrintPdf'),html.indexOf("        document.getElementById('navPrintBtn').addEventListener"));

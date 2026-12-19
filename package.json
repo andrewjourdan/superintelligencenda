@@ -1,0 +1,11 @@
+{
+  "name": "superintelligencenda-site",
+  "private": true,
+  "description": "Build tooling for the SuperintelligenceNDA website stylesheet. Not published.",
+  "scripts": {
+    "build:css": "tailwindcss --config tailwind.config.js --input styles/tailwind.css --output assets/site.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

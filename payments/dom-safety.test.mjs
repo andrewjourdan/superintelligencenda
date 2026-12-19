@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+// index.html markup plus app.js (its main script, loaded from the same site).
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const extract = name => {
     const start = html.indexOf('        function ' + name + '(');
     assert.ok(start >= 0, name + ' exists');
